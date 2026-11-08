@@ -55,10 +55,18 @@ bash scripts/gen_teacher_cache.sh
 `gen_teacher_cache.sh` defaults to 8 GPUs × 1,200 pairs, written to
 `data/teacher_cache_49f_9600/`. Set `NGPU=4 PAIRS_PER_GPU=2400` to use 4 GPUs.
 
-Launch distillation with the default 4-GPU recipe:
+Launch distillation with the default 8-GPU recipe (8 GPUs × 1 video × 10 accumulated micro-batches
+= 80 videos per update, the layout of the released model):
 
 ```bash
 bash scripts/train.sh configs/ddmd_v.yaml
+```
+
+On 4 GPUs, the following keeps every per-update count (80 videos, 40 cached pairs, 5 auxiliary and
+5 critic updates):
+
+```bash
+NPROC=4 bash scripts/train.sh configs/ddmd_v.yaml training.gradient_accumulation_steps=20 adversarial.critic_accum=2
 ```
 
 Override configuration values on the command line, e.g. `training.max_train_steps=4000`.

@@ -14,7 +14,7 @@
 
 """DDMD-V training entry point.
 
-    accelerate launch --config_file configs/accelerate/zero2.yaml --num_processes 4 \
+    accelerate launch --config_file configs/accelerate/zero2.yaml --num_processes 8 \
         train.py config=configs/ddmd_v.yaml [key=value ...]
 """
 

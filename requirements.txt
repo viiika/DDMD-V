@@ -1,4 +1,4 @@
-# Training and inference environment (Python 3.14, CUDA 13.0)
+# Training and inference environment (Python 3.14, CUDA 12.6)
 torch==2.12.1
 transformers==5.12.1
 diffusers==0.38.0

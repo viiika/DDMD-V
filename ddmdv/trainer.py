@@ -30,6 +30,7 @@ Student, auxiliary and critic each own a DeepSpeed ZeRO-2 engine.
 """
 
 import collections
+import datetime
 import os
 import shutil
 
@@ -90,9 +91,9 @@ class DDMDVTrainer:
         self.shape = latents_shape(int(data.num_frames), int(data.height), int(data.width))
         self.N = self.shape[0] * self.shape[1] * self.shape[2]
         self.K = self.models.codebook_size
-        # unconditional branch of the guided teacher target: the negative prompt that the cached critic reals
-        # and the evaluated 50-step teacher use (default), or "" as in the runs before 2026-10-29
-        uncond = {"negative": NEGATIVE_PROMPT, "empty": ""}[str(dm.get("teacher_uncond", "negative"))]
+        # unconditional branch of the guided teacher target: "" (default, as for the released model) or the
+        # negative prompt that the teacher cache and the evaluated 50-step teacher use
+        uncond = {"empty": "", "negative": NEGATIVE_PROMPT}[str(dm.get("teacher_uncond", "empty"))]
         logger.info(f"teacher CFG unconditional prompt: {uncond!r}")
         self.uncond_ids = self.tokenizer([uncond], max_length=int(data.max_prompt_length),
                                          padding="max_length", padding_side="left",
@@ -279,7 +280,8 @@ class DDMDVTrainer:
             warmup = int(dm.teacher_cfg_warmup_steps)
             p_guided = min(1.0, step / warmup) if warmup > 0 else 1.0
             use_guided = torch.rand(B, device=device) < p_guided
-            z_guided = guided_logits(z_cond, z_uncond, float(dm.teacher_cfg_scale))
+            z_guided = guided_logits(z_cond, z_uncond, float(dm.teacher_cfg_scale), t=t,
+                                     trunc=float(dm.get("teacher_cfg_trunc", 0.95)))
             z_teacher = torch.where(use_guided.view(-1, 1, 1), z_guided, z_cond).to(z_cond.dtype)
             del z_cond, z_uncond, z_guided
 
@@ -397,9 +399,12 @@ class DDMDVTrainer:
         return {k: float(v) / self.world for k, v in zip(keys, local.tolist())}
 
     def _log(self, timer):
+        # global_step counts completed steps (1, 2, ...); profiler.get_progress assumes a 0-based index
+        max_steps = int(self.config.training.max_train_steps)
+        eta = datetime.timedelta(seconds=int(timer.average_time * max(0, max_steps - self.global_step)))
         self.logger.info(f"Iteration {self.global_step}, lr_student={self.lr_used['student']:.2e} "
-                         f"lr_aux={self.lr_used['aux']:.2e}, "
-                         f"{profiler.get_progress(timer, self.global_step, int(self.config.training.max_train_steps))}")
+                         f"lr_aux={self.lr_used['aux']:.2e}, < PROGRESS: {self.global_step / max_steps:.2%} | "
+                         f"SPEED: {timer.average_time:.3f}s / step | ETA: {eta} >")
         for k, v in self.metrics.items():
             self.logger.info(f"    {k}: {v}")
         logs = {k: v.median for k, v in self.metrics.items()}

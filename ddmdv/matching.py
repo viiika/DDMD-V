@@ -31,9 +31,16 @@ import torch
 T_LOW, T_HIGH = 0.05, 0.995
 
 
-def guided_logits(z_cond, z_uncond, scale):
-    """Classifier-free guidance on the teacher, combined in fp32 (the caller casts back once)."""
-    return z_uncond.float() + scale * (z_cond - z_uncond).float()
+def guided_logits(z_cond, z_uncond, scale, t=None, trunc=1.0):
+    """Classifier-free guidance on the teacher, combined in fp32 (the caller casts back once).
+
+    Sample b is guided with ``scale`` when ``t[b] < trunc`` and left at scale 1 (the conditional
+    logits) when ``t[b] >= trunc``; ``t=None`` or ``trunc >= 1`` guides every sample.
+    """
+    if t is None or trunc >= 1.0:
+        return z_uncond.float() + scale * (z_cond - z_uncond).float()
+    s = torch.where(t >= trunc, torch.ones_like(t), torch.full_like(t, scale)).float()
+    return z_uncond.float() + s.view(-1, *([1] * (z_cond.dim() - 1))) * (z_cond - z_uncond).float()
 
 
 def sample_t(batch_size, device, t_max=0.65):
