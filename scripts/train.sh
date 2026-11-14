@@ -16,10 +16,6 @@
 # Launch DDMD-V training on one node (default: 8 GPUs x 1 video x 10 micro-batches = 80 videos per update).
 #   bash scripts/train.sh configs/ddmd_v.yaml [key=value ...]
 #   MASTER_PORT=29500 bash scripts/train.sh configs/ddmd_v.yaml training.max_train_steps=4000
-# Same per-update counts on 4 GPUs (80 videos, 40 cached pairs, 5 auxiliary and 5 critic updates):
-#   NPROC=4 bash scripts/train.sh configs/ddmd_v.yaml training.gradient_accumulation_steps=20 adversarial.critic_accum=2
-# or, with 2 videos per micro-batch:
-#   NPROC=4 bash scripts/train.sh configs/ddmd_v.yaml data.batch_size_per_gpu=2 data.cache_batch_per_gpu=2
 # Negative prompt (instead of "") as the unconditional branch of the teacher target: add distill.teacher_uncond=negative
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

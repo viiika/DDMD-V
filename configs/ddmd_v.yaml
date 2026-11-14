@@ -2,7 +2,6 @@
 # Trained from the teacher. Student loss = distribution matching + lambda_adv * adversarial.
 # Layout (the released model's): 8 GPUs x 1 video x 10 accumulated micro-batches = 80 videos per student update,
 # 5 auxiliary updates (16 videos each) and 5 critic updates (8 real + 8 student fields each) per student update.
-# On 4 GPUs, gradient_accumulation_steps=20 and adversarial.critic_accum=2 keep every per-update count.
 
 experiment:
   name: ddmd_v
@@ -16,7 +15,7 @@ training:
   seed: 42
   mixed_precision: bf16
   max_train_steps: 2000
-  gradient_accumulation_steps: 10   # 8 GPUs x 1 x 10 = 80 videos per update (4 GPUs: 20)
+  gradient_accumulation_steps: 10   # 8 GPUs x 1 x 10 = 80 videos per update
 
 model:
   teacher: ./checkpoints/URSA-1.7B
@@ -54,7 +53,7 @@ adversarial:
   t_kernel: 3
   lr: 2.0e-4
   pair_every: 2                  # adversarial branch on every 2nd micro-batch
-  critic_accum: 1                # adversarial micro-batches accumulated per critic update (4 GPUs: 2)
+  critic_accum: 1                # adversarial micro-batches accumulated per critic update
 
 optim:
   lr_student: 1.0e-5             # constant after the warmup
