@@ -252,20 +252,6 @@ class KineticOptimalScheduler(SchedulerMixin, ConfigMixin):
             self.path.__dict__[k] = v.to(device, dtype) if isinstance(v, torch.Tensor) else v
         return self
 
-    def sample_timesteps(self, size, device=None, generator=None) -> torch.Tensor:
-        """Sample a batch of timesteps for training.
-
-        Args:
-            size (Tuple[int])
-                The sample size of timesteps.
-            device (torch.device, optional)
-                The output device.
-            generator (torch.Generator, optional):
-                The random generator.
-        """
-        sigma = 1 - torch.rand(size, device=device, generator=generator).mul_(0.999)
-        return 1 - self.shift * sigma / (1 + (self.shift - 1) * sigma)
-
     def set_timesteps(self, num_inference_steps, *args, **kwargs):
         """Set the inference timesteps for sampling.
 

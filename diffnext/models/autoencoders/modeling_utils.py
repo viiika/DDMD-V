@@ -85,10 +85,3 @@ class TilingMixin(object):
         t_tiles = [self.decoder(x[:, :, s], **kwargs) for s in t_slice if s.stop <= t]
         t_tiles = [x[:, :, self.sample_ovr_t :] if i else x for i, x in enumerate(t_tiles)]
         return torch.cat(t_tiles, dim=2)
-
-
-class HybridMixin(object):
-    """Base class for hybrid module."""
-
-    def forward(self, x) -> torch.Tensor:
-        return self.forward_image(x) if x.dim() == 4 else self.forward_video(x)

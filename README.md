@@ -24,27 +24,32 @@ pip install -e .
 
 ## Inference
 
-Download the URSA teacher (also provides the tokenizer, scheduler and VAE for inference):
+The released one-step model [Mei](https://huggingface.co/MeissonFlow/Mei) is a complete URSA pipeline
+(transformer, tokenizer, scheduler, VAE) and is downloaded on first use:
+
+```bash
+python inference.py --prompt "A sleek spacecraft flies past a vast ringed planet, cinematic tracking shot."
+```
+
+The default generates 49 frames at 320×512 in one step, saved to `samples/`.
+Use `--prompts_file prompts.txt` for one prompt per line, `--out_dir` to change the output and
+`--model <dir>` for a local copy of the weights.
+To sample a training checkpoint, load its `student.pt` into the URSA teacher pipeline:
+
+```bash
+python inference.py --model BAAI/URSA-1.7B-FSQ320 \
+    --checkpoint experiments/ddmd_v/checkpoints/checkpoint-2000 --prompt "..."
+```
+
+## Training
+
+Requires CUDA GPUs and a CUDA toolkit with `nvcc` under `CUDA_HOME`. Download the URSA teacher:
 
 ```bash
 hf download BAAI/URSA-1.7B-FSQ320 --local-dir checkpoints/URSA-1.7B
 ```
 
-Place the distilled student state dict at `checkpoints/ddmd_v/student.pt`, or pass a training
-checkpoint directory containing `student.pt`:
-
-```bash
-python inference.py --checkpoint checkpoints/ddmd_v/student.pt \
-    --prompt "A sleek spacecraft flies past a vast ringed planet, cinematic tracking shot."
-```
-
-The default generates 49 frames at 320×512 in one step, saved to `samples/`.
-Use `--prompts_file prompts.txt` for one prompt per line and `--out_dir` to change the output.
-
-## Training
-
-Requires CUDA GPUs and a CUDA toolkit with `nvcc` under `CUDA_HOME`.
-Download the [Koala-36M](https://huggingface.co/datasets/Koala-36M/Koala-36M-v1) caption CSVs
+Then download the [Koala-36M](https://huggingface.co/datasets/Koala-36M/Koala-36M-v1) caption CSVs
 to `data/Koala-36M-v1/`, then prepare the prompt pool and teacher cache:
 
 ```bash
@@ -70,6 +75,7 @@ NPROC=4 bash scripts/train.sh configs/ddmd_v.yaml training.gradient_accumulation
 ```
 
 Override configuration values on the command line, e.g. `training.max_train_steps=4000`.
+The critic's input masking (the same random token replacement on real and student fields, rate ρ ~ U(0, 0.5)) is optional and off by default; enable it with `adversarial.token_replacement=true`.
 Checkpoints are saved to `experiments/ddmd_v/checkpoints/checkpoint-<step>/`.
 Resume with `experiment.resume_iter=<step>` using the same number of GPUs.
 

@@ -21,18 +21,6 @@ try:
     import imageio
 except ImportError:
     imageio = None
-import PIL.Image
-
-
-def export_to_image(image, output_image_path=None, suffix=".webp", quality=100):
-    """Export to image."""
-    if output_image_path is None:
-        output_image_path = tempfile.NamedTemporaryFile(suffix=suffix).name
-    if isinstance(image, PIL.Image.Image):
-        image.save(output_image_path, quality=quality)
-    else:
-        PIL.Image.fromarray(image).save(output_image_path, quality=quality)
-    return output_image_path
 
 
 def export_to_video(video_frames, output_video_path=None, fps=12):

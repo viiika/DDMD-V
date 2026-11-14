@@ -52,8 +52,14 @@ def latents_shape(num_frames, height, width):
 
 
 def load_pipeline(path, dtype=torch.bfloat16):
+    """Load a URSA-layout pipeline from a local directory or a Hugging Face repo id
+    (e.g. ``BAAI/URSA-1.7B-FSQ320`` or ``MeissonFlow/Mei``)."""
     from diffnext.pipelines import URSAPipeline
 
+    if not os.path.isdir(path):
+        from huggingface_hub import snapshot_download
+
+        path = snapshot_download(path)
     return URSAPipeline.from_pretrained(path, torch_dtype=dtype, trust_remote_code=True)
 
 
@@ -98,12 +104,6 @@ def enable_gradient_checkpointing(transformer):
         layer.mlp.gradient_checkpointing = True
 
 
-def reset_flex_attention(transformer):
-    """Plain causal attention over independent sequences (no packed offsets)."""
-    attn = transformer.flex_attn
-    attn.offsets = attn.block_mask = attn.cu_offsets = None
-
-
 class DistillationModels:
     """Frozen teacher, trainable one-step student and auxiliary denoiser.
 
@@ -123,8 +123,6 @@ class DistillationModels:
             with torch.no_grad():
                 for p in self.aux.parameters():
                     p.add_(torch.randn_like(p) * aux_init_noise)
-        for model in (self.teacher, self.student, self.aux):
-            reset_flex_attention(model)
 
     @property
     def codebook_size(self):

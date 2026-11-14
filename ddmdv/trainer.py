@@ -111,6 +111,7 @@ class DDMDVTrainer:
                 module.load_state_dict(torch.load(os.path.join(ckpt, f"{name}.pt"), map_location="cpu"))
 
         self.lambda_adv = float(adv_cfg.lambda_adv)
+        self.token_replacement = bool(adv_cfg.get("token_replacement", False))
         self.eta = float(dm.eta)
         self.codebook = load_raw_codebook(config.model.teacher).to(self.device)
 
@@ -165,7 +166,8 @@ class DDMDVTrainer:
         self.adv_generator = torch.Generator(device=self.device).manual_seed(7717 + self.rank)
         logger.info(f"critic: {sum(p.numel() for p in critic.parameters()) / 1e6:.2f}M params, "
                     f"input=raw expected embedding, t_kernel={adv_cfg.t_kernel}, "
-                    f"lambda_adv={self.lambda_adv}")
+                    f"lambda_adv={self.lambda_adv}, token replacement "
+                    + (f"rho~U({adv_cfg.replace_min}, {adv_cfg.replace_max})" if self.token_replacement else "off"))
         if self.global_step > 0:
             self._load_optimizer_states()
 
@@ -334,13 +336,18 @@ class DDMDVTrainer:
         ids, rope = build_inputs(self.teacher, txt, x_init, self.shape)
         z_pair = self._forward(self.engine_s, ids, rope)
 
-        rate = float(torch.empty((), device=device).uniform_(
-            float(cfg.replace_min), float(cfg.replace_max), generator=self.adv_generator).item())
-        mask, codes = adv.shared_replacement((P, N), K, rate, device, self.adv_generator)
-        real_tokens = adv.replace_tokens(y.reshape(P, N), mask, codes)
-        real = adv.to_grid(emb.index_select(0, real_tokens.reshape(-1)).view(P, N, -1), self.shape)
+        stats = {}
+        real_tokens = y.reshape(P, N)
         fake = adv.student_field(z_pair, emb, int(self.config.system.critic_chunk))
-        fake = adv.to_grid(adv.replace_field(fake, mask, codes, emb), self.shape)
+        if self.token_replacement:  # optional input masking: the same replacement on both fields
+            rate = float(torch.empty((), device=device).uniform_(
+                float(cfg.replace_min), float(cfg.replace_max), generator=self.adv_generator).item())
+            mask, codes = adv.shared_replacement((P, N), K, rate, device, self.adv_generator)
+            real_tokens = adv.replace_tokens(real_tokens, mask, codes)
+            fake = adv.replace_field(fake, mask, codes, emb)
+            stats["critic/replace_rate"] = rate
+        real = adv.to_grid(emb.index_select(0, real_tokens.reshape(-1)).view(P, N, -1), self.shape)
+        fake = adv.to_grid(fake, self.shape)
 
         # critic update on a detached student field
         d_real = self.engine_d(real)
@@ -358,9 +365,9 @@ class DDMDVTrainer:
                                boundary=False)
         with torch.no_grad():
             accuracy = ((d_real > 0).float().mean() + (d_fake < 0).float().mean()) / 2
-        stats = {"critic/loss": float(loss_d.detach()), "critic/real_logit": float(d_real.mean()),
-                 "critic/fake_logit": float(d_fake.mean()), "critic/accuracy": float(accuracy),
-                 "loss/adv": float(loss_adv.detach()), "critic/replace_rate": rate}
+        stats.update({"critic/loss": float(loss_d.detach()), "critic/real_logit": float(d_real.mean()),
+                      "critic/fake_logit": float(d_fake.mean()), "critic/accuracy": float(accuracy),
+                      "loss/adv": float(loss_adv.detach())})
         del z_pair, real, fake, d_real, d_fake, loss_d, loss_adv
         return stats
 

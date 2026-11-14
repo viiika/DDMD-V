@@ -23,20 +23,6 @@ import PIL.Image
 import torch
 
 
-class NOVAPipelineOutput(BaseOutput):
-    """Output class for NOVA pipelines.
-
-    Args:
-        images (List[PIL.Image.Image] or np.ndarray)
-            List of PIL images or numpy array of shape `(batch_size, height, width, num_channels)`.
-        frames (np.ndarray)
-            List of video frames. The array shape is `(batch_size, num_frames, height, width, num_channels)`
-    """  # noqa
-
-    images: Union[List[PIL.Image.Image], np.ndarray]
-    frames: np.array
-
-
 class URSAPipelineOutput(BaseOutput):
     """Output class for URSA pipelines.
 

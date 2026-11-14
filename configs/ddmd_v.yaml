@@ -45,7 +45,9 @@ distill:
 
 adversarial:
   lambda_adv: 0.03               # on from the first update
-  replace_min: 0.0               # shared token-replacement rate rho ~ U(replace_min, replace_max)
+  token_replacement: false       # optional critic input masking (off by default): the same random token
+                                 # replacement on real and student fields; the released model trained with it on
+  replace_min: 0.0               # replacement rate rho ~ U(replace_min, replace_max), used only when on
   replace_max: 0.5
   width: 96
   layers: 3

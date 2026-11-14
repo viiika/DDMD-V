@@ -57,11 +57,6 @@ def build_wandb(config, accelerator):
     accelerator.init_trackers(config.experiment.project, init_kwargs={"wandb": init_kwargs})
 
 
-def get_ddp_shards(accelerator) -> dict:
-    """Return the shard arguments for simple DDP."""
-    return {"shard_id": accelerator.process_index, "num_shards": accelerator.num_processes}
-
-
 def precision_to_dtype(precision="bf16") -> torch.dtype:
     """Convert precision string to torch dtype."""
     str_dict = {"fp16": "float16", "bf16": "bfloat16", "fp32": "float32"}

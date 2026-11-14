@@ -15,8 +15,6 @@
 # ------------------------------------------------------------------------
 """Learning rate schedulers."""
 
-import math
-
 
 class ConstantLR(object):
     """Constant LR scheduler."""
@@ -38,39 +36,4 @@ class ConstantLR(object):
         return self._lr_min + (self._lr_max - self._lr_min) * self.get_decay()
 
     def get_decay(self):
-        return self._last_decay
-
-
-class CosineLR(ConstantLR):
-    """LR scheduler with cosine decay."""
-
-    def __init__(self, lr_max, max_steps, lr_min=0, decay_step=1, **kwargs):
-        super().__init__(lr_max=lr_max, lr_min=lr_min, **kwargs)
-        self._decay_step, self._max_steps = decay_step, max_steps
-
-    def get_decay(self):
-        t = self._step_count - self._warmup_steps
-        t_max = self._max_steps - self._warmup_steps
-        if t > 0 and t % self._decay_step == 0:
-            self._last_decay = 0.5 * (1.0 + math.cos(math.pi * t / t_max))
-        return self._last_decay
-
-
-class MultiStepLR(ConstantLR):
-    """LR scheduler with multi-steps decay."""
-
-    def __init__(self, lr_max, decay_steps, decay_gamma, **kwargs):
-        super().__init__(lr_max=lr_max, **kwargs)
-        self._decay_steps, self._decay_gamma = decay_steps, decay_gamma
-        self._stage_count, self._num_stages = 0, len(decay_steps)
-
-    def get_decay(self):
-        if self._stage_count < self._num_stages:
-            k = self._decay_steps[self._stage_count]
-            while self._step_count >= k:
-                self._stage_count += 1
-                if self._stage_count >= self._num_stages:
-                    break
-                k = self._decay_steps[self._stage_count]
-            self._last_decay = self._decay_gamma**self._stage_count
         return self._last_decay

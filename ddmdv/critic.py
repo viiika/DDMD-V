@@ -19,14 +19,16 @@ condition and source grid. Real fields are codebook embeddings ``E[y]``; the stu
 the raw expected embedding of its logits, ``h = sum_k pi_k E_k``, which passes the adversarial
 gradient back to the categorical logits.
 
-Before discrimination both fields receive the same token replacement: positions are replaced
-with probability rho ~ U(rho_min, rho_max) by the same random codes.
+Optional input masking (``adversarial.token_replacement``, off by default): before
+discrimination both fields receive the same token replacement, positions replaced with
+probability rho ~ U(replace_min, replace_max) by the same random codes.
 """
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.utils import spectral_norm
+
 
 class _ExpectedEmbedding(torch.autograd.Function):
     """h = softmax(z) @ E with the closed-form backward dL/dz = p * (E g - <h, g>).

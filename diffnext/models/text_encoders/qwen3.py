@@ -18,9 +18,8 @@ import torch
 import torch.utils.checkpoint
 from torch import nn
 
-from transformers.modeling_outputs import BaseModelOutputWithPast, CausalLMOutputWithPast
+from transformers.modeling_outputs import BaseModelOutputWithPast
 from transformers.modeling_utils import PreTrainedModel
-from transformers.generation import GenerationMixin
 from transformers.models.qwen3.configuration_qwen3 import Qwen3Config
 
 from diffnext.models.flash_attention import apply_rotary_emb, swiglu
@@ -103,16 +102,13 @@ class Qwen3Attention(nn.Module):
         self.o_proj = nn.Linear(config.num_attention_heads * self.head_dim, hidden_size, bias=False)
         self.q_norm = Qwen3RMSNorm(self.head_dim, eps=config.rms_norm_eps)
         self.k_norm = Qwen3RMSNorm(self.head_dim, eps=config.rms_norm_eps)
-        self.attn_mask = self.past_key_value = self.pe_func = self.flex_attn = None
+        self.attn_mask = self.past_key_value = self.pe_func = None
 
     def forward_qkv(self, x) -> torch.Tensor:
         x = x[1](x[0]) if isinstance(x, (tuple, list)) else x  # PreNorm.
         q, k, v = [m(x) for m in (self.q_proj, self.k_proj, self.v_proj)]
         q, k, v = [_.unflatten(-1, (-1, self.head_dim)) for _ in (q, k, v)]
         return [m(_) for m, _ in zip((self.q_norm, self.k_norm), (q, k))] + [v]
-
-    def repeat_kv(self, x) -> torch.Tensor:
-        return x.unsqueeze(2).expand(-1, -1, self.num_key_value_groups, -1, -1).flatten(1, 2)
 
 
 class Qwen3SdpaAttention(Qwen3Attention):
@@ -127,8 +123,6 @@ class Qwen3SdpaAttention(Qwen3Attention):
         elif self.past_key_value is not None:  # Fallback to legacy NTP caching.
             k, v = self.past_key_value.update(k, v, self.layer_idx)
         self.past_key_value = None  # Release cache reference.
-        if self.flex_attn and self.flex_attn.offsets:
-            return self.o_proj(self.flex_attn(q, k, v).transpose(1, 2).flatten(2))
         is_causal = self.is_causal and self.attn_mask is None and x.size(1) > 1
         sdpa_args = {"is_causal": is_causal, "enable_gqa": True}
         o = nn.functional.scaled_dot_product_attention(q, k, v, self.attn_mask, **sdpa_args)
@@ -163,7 +157,6 @@ class Qwen3PreTrainedModel(PreTrainedModel):
     _no_split_modules = ["Qwen3DecoderLayer"]
     _skip_keys_device_placement = "past_key_values"
     _supports_flash_attn_2 = True
-    _supports_flex_attn = True
     _supports_sdpa = True
     _supports_cache_class = True
 
@@ -211,56 +204,3 @@ class Qwen3Model(Qwen3PreTrainedModel):
             x = maybe_apply_ckpt(layer.__call__, x, layer.gradient_checkpointing)
         x = self.norm(x)
         return BaseModelOutputWithPast(last_hidden_state=x, past_key_values=past_key_values)
-
-
-class Qwen3ForCausalLM(Qwen3PreTrainedModel, GenerationMixin):
-    """CausalLM decoder."""
-
-    _tied_weights_keys = ["lm_head.weight"]
-
-    def __init__(self, config):
-        super().__init__(config)
-        self.model = Qwen3Model(config)
-        self.vocab_size = config.vocab_size
-        self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
-        self.lm_shift, _ = 0, self.post_init()
-
-    def get_input_embeddings(self):
-        return self.model.embed_tokens
-
-    def set_input_embeddings(self, value):
-        self.model.embed_tokens = value
-
-    def get_output_embeddings(self):
-        return self.lm_head
-
-    def set_output_embeddings(self, new_embeddings):
-        self.lm_head = new_embeddings
-
-    def set_decoder(self, decoder):
-        self.model = decoder
-
-    def get_decoder(self):
-        return self.model
-
-    def forward(
-        self,
-        input_ids: torch.LongTensor = None,
-        attention_mask: torch.Tensor = None,
-        inputs_embeds: torch.Tensor = None,
-        logits_to_keep=None,
-        **kwargs,
-    ) -> CausalLMOutputWithPast:
-        outputs = self.model(input_ids, attention_mask, inputs_embeds, **kwargs)
-        keep = slice(-logits_to_keep, None) if isinstance(logits_to_keep, int) else logits_to_keep
-        head_w = self.lm_head.weight[self.lm_shift :] if self.lm_shift else self.lm_head.weight
-        logits = nn.functional.linear(outputs[0] if keep is None else outputs[0][:, keep], head_w)
-        return CausalLMOutputWithPast(logits=logits, past_key_values=outputs.past_key_values)
-
-    def prepare_inputs_for_generation(self, input_ids, inputs_embeds=None, **kwargs):
-        past_key_values, _ = kwargs.get("past_key_values", None), kwargs.pop("attention_mask", None)
-        past_pos = past_key_values.get_seq_length() if past_key_values else 0
-        inputs = {"input_ids": input_ids[:, past_pos:] if past_pos else input_ids, **kwargs}
-        if inputs_embeds is not None and not past_pos:
-            inputs["inputs_embeds"] = inputs_embeds
-        return inputs

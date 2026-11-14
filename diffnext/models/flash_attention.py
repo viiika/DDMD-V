@@ -91,9 +91,3 @@ except ImportError:
             x = x.mul(x.float().square().mean(-1, True).add_(self.eps).rsqrt().to(x.dtype))
             return x * self.weight
 
-
-# CrossEntropy (Triton)
-try:
-    from flash_attn.ops.triton.cross_entropy import cross_entropy_loss
-except ImportError:
-    cross_entropy_loss = None
