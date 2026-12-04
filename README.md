@@ -1,9 +1,12 @@
 # DDMD-V: Distilling Uniform Discrete Diffusion Models into a One-Step Video Generator
 
-[![arXiv](https://img.shields.io/badge/arXiv-2410.08261-b31b1b.svg)](https://arxiv.org/abs/)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.06298-b31b1b.svg)](https://arxiv.org/abs/2612.06298)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Huggingface-Model_Mei-yellow)](https://huggingface.co/MeissonFlow/Mei)
-[![GitHub](https://img.shields.io/badge/GitHub-Repo-181717?logo=github)](https://github.com/viiika/DDMD-V)
+[![Demo](https://img.shields.io/badge/🤗%20Huggingface-Demo-blue)](https://huggingface.co/spaces/MeissonFlow/Mei)
 
+## News
+
+- **2026-12-04**: We release the [paper](https://arxiv.org/abs/2612.06298), the one-step model [Mei](https://huggingface.co/MeissonFlow/Mei) and a [demo page](https://huggingface.co/spaces/MeissonFlow/Mei). A stronger model is coming soon.
 
 ## Introduction
 
@@ -11,6 +14,13 @@
 It trains the one-step student with two complementary signals: On-policy categorical distribution matching, and Spatiotemporal adversarial supervision.
 
 ## Results
+
+| Model | Steps | NFE | Latency per video (1×H200) | VBench Total |
+|---|---|---|---|---|
+| URSA-1.7B (teacher) | 50 | 100 | 72.26 s | 81.75 |
+| Mei (DDMD-V) | 1 | 1 | 0.93 s | 82.25 |
+
+More samples are on the [demo page](https://huggingface.co/spaces/MeissonFlow/Mei).
 
 ## Installation
 
@@ -74,7 +84,16 @@ Resume with `experiment.resume_iter=<step>` using the same number of GPUs.
 
 ## Citation
 
-TODO
+If you find this work helpful, please consider citing:
+
+```bibtex
+@article{bai2026ddmdv,
+  title={DDMD-V: Distilling Uniform Discrete Diffusion Models into a One-Step Video Generator},
+  author={Bai, Jinbin and Zhu, Yuanzhi and Lu, Zheng and Feng, Aosong and Zhou, Zijian and Li, Jason and Yang, Ming-Hsuan},
+  journal={arXiv preprint arXiv:2612.06298},
+  year={2026}
+}
+```
 
 ## Acknowledgements
 
