@@ -7,7 +7,14 @@
 
 ## News
 
-- **2026-12-04**: We release the [paper](https://arxiv.org/abs/2612.06298), the one-step model [Mei](https://huggingface.co/MeissonFlow/Mei) and a [demo page](https://huggingface.co/spaces/MeissonFlow/Mei). A stronger model is coming soon.
+- **[2027]** A stronger model will be coming soon. 
+- **[2026.12]** **Mei**: 3rd-generation MeissonFlow foundation model released! [[Paper](https://arxiv.org/abs/2612.06298)] [[Code](https://github.com/viiika/DDMD-V)] [[Model](https://huggingface.co/MeissonFlow/Mei)] [[Demo](https://huggingface.co/spaces/MeissonFlow/Mei)]
+- **[2026.02]** **Prism**: test-time scaling method for the 1st and 2nd-generation MeissonFlow foundation models released! [[Paper](https://arxiv.org/abs/2602.01842)] [[Code](https://github.com/viiika/Prism)]
+- **[2025.10]** **From Masks to Worlds**: our roadmap from masked generation to world models released! [[Paper](https://arxiv.org/abs/2510.20668)] [[Code](https://github.com/M-E-AGI-Lab/Awesome-World-Models)]
+- **[2025.10]** **Lumina-DiMOO**: the scaled version, an omni discrete diffusion model for multimodal generation and understanding. [[Paper](https://arxiv.org/abs/2510.06308)] [[Code](https://github.com/Alpha-VLLM/Lumina-DiMOO)] [[Model](https://huggingface.co/Alpha-VLLM/Lumina-DiMOO)]
+- **[2025.05]** **Muddit**: 2nd-generation MeissonFlow foundation model released! [[Paper](https://arxiv.org/abs/2505.23606)] [[Code](https://github.com/M-E-AGI-Lab/Muddit)] [[Model](https://huggingface.co/MeissonFlow/Muddit)]
+- **[2024.10]** **Meissonic**: 1st-generation MeissonFlow foundation model released! [[Paper](https://arxiv.org/abs/2410.08261)] [[Code](https://github.com/viiika/Meissonic)] [[Model](https://huggingface.co/MeissonFlow/Meissonic)]
+
 
 ## Introduction
 
