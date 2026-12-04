@@ -3,6 +3,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2612.06298-b31b1b.svg)](https://arxiv.org/abs/2612.06298)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Huggingface-Model_Mei-yellow)](https://huggingface.co/MeissonFlow/Mei)
 [![Demo](https://img.shields.io/badge/🤗%20Huggingface-Demo-blue)](https://huggingface.co/spaces/MeissonFlow/Mei)
+[![GitHub](https://img.shields.io/badge/GitHub-Repo-181717?logo=github)](https://github.com/viiika/DDMD-V)
 
 ## News
 
